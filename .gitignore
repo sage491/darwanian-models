@@ -1,0 +1,23 @@
+# Secrets and env — never commit
+*.env
+.env*
+!.env.example
+secrets*
+**/*key*.txt
+
+# Runtime artifacts
+runs/
+*.tmp
+state/kite_instruments_*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Runtime debris (large logs only — state JSON/MD records ARE the submission evidence)
+*.log
+
+# OS / editor
+.DS_Store
+*.swp

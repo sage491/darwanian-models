@@ -1,0 +1,15 @@
+{
+  "timestamp": "2026-11-29T16:57:34+05:30",
+  "market_status": "CLOSED",
+  "market_detail": "NSE/BSE closed (Sunday weekend \u2014 opens Mon 09:15 IST)",
+  "currency": "INR",
+  "account_id": "KITE-PAPER-IN",
+  "equity": 200.0,
+  "cash": 200.0,
+  "day_pnl": 0.0,
+  "positions_count": 0,
+  "total_executed_orders": 0,
+  "executed_by_agent": {},
+  "positions": [],
+  "open_orders": []
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "timestamp": "2026-12-16T10:35:52+05:30",
+    "generation": 1,
+    "event": "SYSTEM_INITIALIZED",
+    "detail": "Initialized 10 Generation-1 AI traders with \u20b9200.00 (\u20b920.00/agent)."
+  }
+]

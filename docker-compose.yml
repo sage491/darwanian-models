@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: .
+    container_name: bushwood-india-backend
+    ports:
+      - "${PORT:-8050}:8050"
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Kolkata
+      - OPEN_BROWSER=0
+      - START_RUNNER=1
+      - CORS_ORIGIN=*
+    volumes:
+      - ./state:/app/state
+      - ./runs:/app/runs
+      - ./.env:/app/.env
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: bushwood-india-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

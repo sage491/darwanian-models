@@ -1,0 +1,12 @@
+{
+  "account_number": "KITE-PAPER-IN",
+  "currency": "INR",
+  "starting_capital": 200.0,
+  "cash": 200.0,
+  "last_equity": 200.0,
+  "equity": 200.0,
+  "per_agent_allocation": 20.0,
+  "num_agents": 10,
+  "status": "ACTIVE",
+  "created_at": "2026-11-29T16:38:08+05:30"
+}

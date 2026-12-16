@@ -1,0 +1,4 @@
+# Core REST & paper trading engine uses Python stdlib.
+# Optional / WebSocket streaming dependencies:
+kiteconnect>=5.0.0
+requests>=2.31.0

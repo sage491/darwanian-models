@@ -1,0 +1,212 @@
+{
+  "fund": {
+    "name": "Bushwood Stratton India \u2014 Darwinian AI Desk",
+    "tagline": "10 Autonomous AI Traders \u2022 Daily Natural Selection (Top 3 Survive, Bottom 7 Culled)",
+    "currency": "INR",
+    "starting_capital": 200.0,
+    "current_equity": 200.0,
+    "total_pnl": 0.0,
+    "total_pnl_pct": 0.0,
+    "day_pnl": 0.0,
+    "generation": 1,
+    "status": "ACTIVE \u2014 NSE/BSE Paper Mode",
+    "account_id": "KITE-PAPER-IN",
+    "last_updated": "2026-12-16T10:35:52+05:30"
+  },
+  "agents": [
+    {
+      "id": "agent-01",
+      "name": "Arjun Mehta",
+      "lineage": "Mehta",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "momentum_breakout",
+      "params": {
+        "entry_pct": 0.4,
+        "tp_pct": 1.8,
+        "sl_pct": 0.9
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-02",
+      "name": "Kavita Sharma",
+      "lineage": "Sharma",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "mean_reversion",
+      "params": {
+        "entry_pct": -0.6,
+        "tp_pct": 1.5,
+        "sl_pct": 0.8
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-03",
+      "name": "Vikram Singhania",
+      "lineage": "Singhania",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "sma_crossover",
+      "params": {
+        "fast": 5,
+        "slow": 15,
+        "tp_pct": 2.0,
+        "sl_pct": 1.0
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-04",
+      "name": "Rohan Deshmukh",
+      "lineage": "Deshmukh",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "vwap_reclaim",
+      "params": {
+        "entry_pct": 0.2,
+        "tp_pct": 1.4,
+        "sl_pct": 0.7
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-05",
+      "name": "Pooja Hegde",
+      "lineage": "Hegde",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "rsi_pullback",
+      "params": {
+        "rsi_low": 35,
+        "tp_pct": 1.6,
+        "sl_pct": 0.8
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-06",
+      "name": "Sameer Joshi",
+      "lineage": "Joshi",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "mean_reversion",
+      "params": {
+        "entry_pct": -0.9,
+        "tp_pct": 2.0,
+        "sl_pct": 1.0
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-07",
+      "name": "Ananya Roy",
+      "lineage": "Roy",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "momentum_breakout",
+      "params": {
+        "entry_pct": 0.7,
+        "tp_pct": 2.2,
+        "sl_pct": 1.1
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-08",
+      "name": "Harsh Vardhan",
+      "lineage": "Vardhan",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "sma_crossover",
+      "params": {
+        "fast": 3,
+        "slow": 10,
+        "tp_pct": 1.5,
+        "sl_pct": 0.8
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-09",
+      "name": "Deepak Nair",
+      "lineage": "Nair",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "vwap_reclaim",
+      "params": {
+        "entry_pct": 0.35,
+        "tp_pct": 1.7,
+        "sl_pct": 0.85
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    },
+    {
+      "id": "agent-10",
+      "name": "Kabir Sen",
+      "lineage": "Sen",
+      "parent": null,
+      "generation": 1,
+      "strategy_family": "rsi_pullback",
+      "params": {
+        "rsi_low": 30,
+        "tp_pct": 2.1,
+        "sl_pct": 1.0
+      },
+      "allocation": 20.0,
+      "current_value": 20.0,
+      "daily_pnl": 0.0,
+      "daily_pnl_pct": 0.0,
+      "strikes": 0,
+      "status": "active"
+    }
+  ],
+  "daily_history": [],
+  "risk": {}
+}

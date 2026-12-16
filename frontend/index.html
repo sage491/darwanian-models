@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bushwood Stratton India — Darwinian AI Paper Trading</title>
+<script src="./config.js"></script>
+<style>
+  :root {
+    --bg: #0b0f14; --card: #121821; --border: #1e293b;
+    --gold: #f59e0b; --green: #10b981; --red: #ef4444; --text: #e2e8f0; --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 24px; max-width: 1360px; margin: 0 auto; }
+  .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  h1 { font-size: 22px; color: #fff; }
+  .sub { font-size: 13px; color: var(--gold); margin-top: 3px; }
+  .pill { padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; }
+  .pill-open { background: rgba(16,185,129,.15); color: var(--green); border: 1px solid var(--green); }
+  .pill-closed { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid var(--red); }
+  .pill-ok { background: rgba(16,185,129,.15); color: var(--green); border: 1px solid var(--green); }
+  .pill-warn { background: rgba(245,158,11,.15); color: var(--gold); border: 1px solid var(--gold); }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .label { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .val { font-size: 24px; font-weight: 800; margin-top: 6px; color: #fff; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 850px) { .controls { grid-template-columns: 1fr; } }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  input { background: #090d12; border: 1px solid var(--border); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; flex: 1; min-width: 140px; }
+  button { background: var(--gold); color: #000; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.secondary { background: #1e293b; color: #fff; border: 1px solid #334155; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; background: #161e29; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  td { padding: 10px 12px; border-bottom: 1px solid #1a232f; }
+  .section { margin-bottom: 20px; }
+  .section h2 { font-size: 15px; margin-bottom: 10px; color: #fff; }
+  .msg { font-size: 12px; margin-top: 8px; color: var(--muted); }
+  .pos { color: var(--green); font-weight: 700; }
+  .neg { color: var(--red); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Bushwood Stratton India — Darwinian AI Desk</h1>
+    <div class="sub">Zerodha Kite Connect (Read-Only Feed) + Local INR Paper Ledger • Top 3 Survive / Bottom 7 Culled</div>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <span id="gen-pill" class="pill pill-ok">Generation 1</span>
+    <span id="market-pill" class="pill pill-closed">Checking NSE...</span>
+    <span id="kite-pill" class="pill pill-warn">Checking Kite...</span>
+    <button class="secondary" onclick="runCycle()">Run Desk Cycle</button>
+    <button onclick="runCull()">Cull &amp; Evolve (Top 3 → Next Gen)</button>
+  </div>
+</div>
+
+<div class="grid-4">
+  <div class="card">
+    <div class="label">Total Earned (Paper P&amp;L)</div>
+    <div class="val" id="total-earned">₹0.00</div>
+    <div class="msg" id="total-earned-pct">0.00%</div>
+  </div>
+  <div class="card">
+    <div class="label">Current Equity</div>
+    <div class="val" id="equity">₹0.00</div>
+    <div class="msg" id="starting-cap">Starting: ₹0.00</div>
+  </div>
+  <div class="card">
+    <div class="label">Available Paper Cash</div>
+    <div class="val" id="cash">₹0.00</div>
+    <div class="msg" id="per-agent">Per Agent: ₹0.00</div>
+  </div>
+  <div class="card">
+    <div class="label">Open Positions / Fills</div>
+    <div class="val" id="pos-count">0 / 0</div>
+    <div class="msg" id="ist-time">—</div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="card">
+    <div class="label">1. Connect Zerodha Kite Connect (Paper Mode Only)</div>
+    <div class="row">
+      <input id="kite-key" placeholder="KITE_API_KEY" />
+      <input id="kite-token" type="password" placeholder="KITE_ACCESS_TOKEN" />
+      <button onclick="saveKite()">Connect</button>
+    </div>
+    <div class="msg" id="kite-msg">Saved to .env on backend. Never places real orders.</div>
+  </div>
+  <div class="card">
+    <div class="label">2. Set Paper Capital (e.g. ₹100, ₹200, ₹10000)</div>
+    <div class="row">
+      <input id="paper-cap" type="number" min="10" step="10" placeholder="200" />
+      <button onclick="initPaper()">Set Paper Capital</button>
+    </div>
+    <div class="msg" id="cap-msg">Resets paper ledger &amp; 10-agent roster to your INR amount.</div>
+  </div>
+</div>
+
+<div class="section card">
+  <h2>10-Agent Darwinian Leaderboard (INR)</h2>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Agent</th><th>Strategy &amp; Params</th><th>Allocation</th><th>Current Value</th><th>Earned (₹)</th><th>Return</th><th>Strikes</th><th>Status</th></tr>
+      </thead>
+      <tbody id="agents-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="card">
+    <h2 style="font-size:15px; margin-bottom:10px;">Open Paper Positions</h2>
+    <table>
+      <thead><tr><th>Symbol</th><th>Qty</th><th>Avg Entry</th><th>LTP</th><th>Unrealized P&amp;L</th></tr></thead>
+      <tbody id="positions-body"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2 style="font-size:15px; margin-bottom:10px;">Paper Order &amp; Fill History</h2>
+    <table>
+      <thead><tr><th>Order / Agent</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Fill Price</th></tr></thead>
+      <tbody id="orders-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section card">
+  <h2>Darwinian Evolution &amp; Culling Log</h2>
+  <div id="evo-list" class="msg">No evolution cycles recorded yet.</div>
+</div>
+
+<div class="section card">
+  <h2>Desk Message Board (Today)</h2>
+  <div id="messages-list" class="msg">No messages yet today.</div>
+</div>
+
+<script>
+const API = (window.API_BASE_URL || "").replace(/\/$/, "");
+const fmtINR = n => '₹' + Number(n || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+async function refresh() {
+  try {
+    const res = await fetch(`${API}/api/state`);
+    const d = await res.json();
+
+    document.getElementById('gen-pill').textContent = 'Generation ' + (d.generation || 1);
+    const mp = document.getElementById('market-pill');
+    mp.textContent = d.market_detail;
+    mp.className = 'pill ' + (d.market_status === 'OPEN' ? 'pill-open' : 'pill-closed');
+
+    const kp = document.getElementById('kite-pill');
+    kp.textContent = d.kite.detail;
+    kp.className = 'pill ' + (d.kite.connected ? 'pill-ok' : 'pill-warn');
+
+    const a = d.account;
+    const te = document.getElementById('total-earned');
+    te.textContent = (a.total_earned >= 0 ? '+' : '') + fmtINR(a.total_earned);
+    te.className = 'val ' + (a.total_earned >= 0 ? 'pos' : 'neg');
+    document.getElementById('total-earned-pct').textContent = (a.total_earned_pct >= 0 ? '+' : '') + a.total_earned_pct.toFixed(3) + '%';
+    document.getElementById('equity').textContent = fmtINR(a.equity);
+    document.getElementById('starting-cap').textContent = 'Starting: ' + fmtINR(a.starting_capital);
+    document.getElementById('cash').textContent = fmtINR(a.cash);
+    document.getElementById('per-agent').textContent = 'Per Agent: ' + fmtINR(a.per_agent_allocation);
+    document.getElementById('pos-count').textContent = `${d.positions.length} / ${d.fills.length}`;
+    document.getElementById('ist-time').textContent = d.ist_time;
+
+    document.getElementById('agents-body').innerHTML = d.agents.map((ag, i) => {
+      const pnl = Number(ag.daily_pnl || 0);
+      const pct = Number(ag.daily_pnl_pct || 0);
+      const parentInfo = ag.parent ? ` • Clone of ${ag.parent}` : (ag.name.includes('Mutant') ? ' • Blank-Slate Mutant' : '');
+      const paramStr = ag.params ? Object.entries(ag.params).map(([k,v]) => `${k}=${v}`).join(', ') : '';
+      return `<tr>
+        <td>${i+1}</td>
+        <td><strong>${ag.name}</strong><br><span style="color:var(--muted);font-size:11px">${ag.id} • Gen ${ag.generation || 1}${parentInfo}</span></td>
+        <td>${ag.strategy || ag.strategy_family || '-'}<br><span style="color:var(--muted);font-size:11px">${paramStr}</span></td>
+        <td>${fmtINR(ag.allocation)}</td>
+        <td>${fmtINR(ag.current_value)}</td>
+        <td class="${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}${fmtINR(pnl)}</td>
+        <td class="${pct >= 0 ? 'pos' : 'neg'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>
+        <td>${ag.strikes || 0}/3</td>
+        <td>${ag.status}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('positions-body').innerHTML = d.positions.length
+      ? d.positions.map(p => {
+          const upl = Number(p.unrealized_pl || 0);
+          return `<tr><td>${p.symbol}</td><td>${p.qty}</td><td>₹${p.avg_entry_price}</td><td>₹${p.current_price}</td><td class="${upl>=0?'pos':'neg'}">${fmtINR(upl)}</td></tr>`;
+        }).join('')
+      : '<tr><td colspan="5" style="color:var(--muted)">No open positions</td></tr>';
+
+    document.getElementById('orders-body').innerHTML = d.orders.length
+      ? d.orders.map(o => `<tr><td>${o.client_order_id || o.id}</td><td>${o.symbol}</td><td>${o.side.toUpperCase()}</td><td>${o.qty}</td><td>₹${o.filled_avg_price}</td></tr>`).join('')
+      : '<tr><td colspan="5" style="color:var(--muted)">No paper orders yet</td></tr>';
+
+    document.getElementById('evo-list').innerHTML = d.evolution_log && d.evolution_log.length
+      ? d.evolution_log.map(e => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><strong>[Gen ${e.generation} • ${e.event}]</strong> (${e.timestamp}): ${e.detail}</div>`).join('')
+      : 'No evolution cycles recorded yet.';
+
+    document.getElementById('messages-list').innerHTML = d.messages.length
+      ? d.messages.map(m => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><strong>[${m.type}] ${m.from} → ${m.to}</strong> (${m.timestamp}): ${m.message}</div>`).join('')
+      : 'No messages yet today.';
+  } catch (err) {
+    document.getElementById('market-pill').textContent = 'Backend unreachable: ' + (API || window.location.origin);
+  }
+}
+
+async function saveKite() {
+  const api_key = document.getElementById('kite-key').value.trim();
+  const access_token = document.getElementById('kite-token').value.trim();
+  const r = await fetch(`${API}/api/kite`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({api_key, access_token})});
+  const res = await r.json();
+  document.getElementById('kite-msg').textContent = res.detail || 'Updated';
+  refresh();
+}
+
+async function initPaper() {
+  const cap = Number(document.getElementById('paper-cap').value || 200);
+  const r = await fetch(`${API}/api/init-paper`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({capital: cap})});
+  const res = await r.json();
+  document.getElementById('cap-msg').textContent = res.detail || 'Updated';
+  refresh();
+}
+
+async function runCycle() {
+  const r = await fetch(`${API}/api/run-cycle`, {method:'POST'});
+  const res = await r.json();
+  alert(res.output);
+  refresh();
+}
+
+async function runCull() {
+  if (!confirm('Run Darwinian Culling now? Top 3 agents survive & clone; bottom 7 are culled.')) return;
+  const r = await fetch(`${API}/api/cull`, {method:'POST'});
+  const res = await r.json();
+  alert(res.detail);
+  refresh();
+}
+
+setInterval(refresh, 5000);
+refresh();
+</script>
+</body>
+</html>
