@@ -25,7 +25,9 @@ from typing import Dict, List, Optional, Tuple
 
 IST = timezone(timedelta(hours=5, minutes=30))
 ROOT_DIR = Path(__file__).resolve().parent
-STATE_DIR = ROOT_DIR / "state"
+_default_state = Path("/app/state") if Path("/app/state").exists() else (ROOT_DIR / "state")
+STATE_DIR = Path(os.environ.get("STATE_DIR", str(_default_state)))
+STATE_DIR.mkdir(parents=True, exist_ok=True)
 ENV_FILES = [ROOT_DIR / ".env", Path(".env")]
 
 KITE_BASE = "https://api.kite.trade"

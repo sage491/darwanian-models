@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bushwood Stratton India — Darwinian AI Paper Trading</title>
-<script src="./config.js"></script>
 <style>
   :root {
     --bg: #0b0f14; --card: #121821; --border: #1e293b;
@@ -20,6 +19,7 @@
   .pill-closed { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid var(--red); }
   .pill-ok { background: rgba(16,185,129,.15); color: var(--green); border: 1px solid var(--green); }
   .pill-warn { background: rgba(245,158,11,.15); color: var(--gold); border: 1px solid var(--gold); }
+  .error-banner { display: none; justify-content: space-between; align-items: center; gap: 12px; background: rgba(239,68,68,.15); border: 1px solid var(--red); color: #fecaca; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
   .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
   .label { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -45,15 +45,21 @@
 <div class="header">
   <div>
     <h1>Bushwood Stratton India — Darwinian AI Desk</h1>
-    <div class="sub">Zerodha Kite Connect (Read-Only Feed) + Local INR Paper Ledger • Top 3 Survive / Bottom 7 Culled</div>
+    <div class="sub">Zerodha Kite Connect (Read-Only Feed) + Local INR Paper Ledger • Backend: <span id="backend-url-label">—</span></div>
   </div>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
     <span id="gen-pill" class="pill pill-ok">Generation 1</span>
+    <span id="ws-pill" class="pill pill-warn">Connecting...</span>
     <span id="market-pill" class="pill pill-closed">Checking NSE...</span>
     <span id="kite-pill" class="pill pill-warn">Checking Kite...</span>
-    <button class="secondary" onclick="runCycle()">Run Desk Cycle</button>
-    <button onclick="runCull()">Cull &amp; Evolve (Top 3 → Next Gen)</button>
+    <button class="secondary" id="btn-run-cycle">Run Desk Cycle</button>
+    <button id="btn-run-cull">Cull &amp; Evolve (Top 3 → Next Gen)</button>
   </div>
+</div>
+
+<div id="error-banner" class="error-banner">
+  <span id="error-text">Backend connection failed.</span>
+  <button class="secondary" id="btn-retry">Retry</button>
 </div>
 
 <div class="grid-4">
@@ -85,15 +91,15 @@
     <div class="row">
       <input id="kite-key" placeholder="KITE_API_KEY" />
       <input id="kite-token" type="password" placeholder="KITE_ACCESS_TOKEN" />
-      <button onclick="saveKite()">Connect</button>
+      <button id="btn-save-kite">Connect</button>
     </div>
-    <div class="msg" id="kite-msg">Saved to .env on backend. Never places real orders.</div>
+    <div class="msg" id="kite-msg">Saved securely on backend. Never exposed to frontend.</div>
   </div>
   <div class="card">
     <div class="label">2. Set Paper Capital (e.g. ₹100, ₹200, ₹10000)</div>
     <div class="row">
       <input id="paper-cap" type="number" min="10" step="10" placeholder="200" />
-      <button onclick="initPaper()">Set Paper Capital</button>
+      <button id="btn-init-paper">Set Paper Capital</button>
     </div>
     <div class="msg" id="cap-msg">Resets paper ledger &amp; 10-agent roster to your INR amount.</div>
   </div>
@@ -138,111 +144,6 @@
   <div id="messages-list" class="msg">No messages yet today.</div>
 </div>
 
-<script>
-const API = (window.API_BASE_URL || "").replace(/\/$/, "");
-const fmtINR = n => '₹' + Number(n || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-
-async function refresh() {
-  try {
-    const res = await fetch(`${API}/api/state`);
-    const d = await res.json();
-
-    document.getElementById('gen-pill').textContent = 'Generation ' + (d.generation || 1);
-    const mp = document.getElementById('market-pill');
-    mp.textContent = d.market_detail;
-    mp.className = 'pill ' + (d.market_status === 'OPEN' ? 'pill-open' : 'pill-closed');
-
-    const kp = document.getElementById('kite-pill');
-    kp.textContent = d.kite.detail;
-    kp.className = 'pill ' + (d.kite.connected ? 'pill-ok' : 'pill-warn');
-
-    const a = d.account;
-    const te = document.getElementById('total-earned');
-    te.textContent = (a.total_earned >= 0 ? '+' : '') + fmtINR(a.total_earned);
-    te.className = 'val ' + (a.total_earned >= 0 ? 'pos' : 'neg');
-    document.getElementById('total-earned-pct').textContent = (a.total_earned_pct >= 0 ? '+' : '') + a.total_earned_pct.toFixed(3) + '%';
-    document.getElementById('equity').textContent = fmtINR(a.equity);
-    document.getElementById('starting-cap').textContent = 'Starting: ' + fmtINR(a.starting_capital);
-    document.getElementById('cash').textContent = fmtINR(a.cash);
-    document.getElementById('per-agent').textContent = 'Per Agent: ' + fmtINR(a.per_agent_allocation);
-    document.getElementById('pos-count').textContent = `${d.positions.length} / ${d.fills.length}`;
-    document.getElementById('ist-time').textContent = d.ist_time;
-
-    document.getElementById('agents-body').innerHTML = d.agents.map((ag, i) => {
-      const pnl = Number(ag.daily_pnl || 0);
-      const pct = Number(ag.daily_pnl_pct || 0);
-      const parentInfo = ag.parent ? ` • Clone of ${ag.parent}` : (ag.name.includes('Mutant') ? ' • Blank-Slate Mutant' : '');
-      const paramStr = ag.params ? Object.entries(ag.params).map(([k,v]) => `${k}=${v}`).join(', ') : '';
-      return `<tr>
-        <td>${i+1}</td>
-        <td><strong>${ag.name}</strong><br><span style="color:var(--muted);font-size:11px">${ag.id} • Gen ${ag.generation || 1}${parentInfo}</span></td>
-        <td>${ag.strategy || ag.strategy_family || '-'}<br><span style="color:var(--muted);font-size:11px">${paramStr}</span></td>
-        <td>${fmtINR(ag.allocation)}</td>
-        <td>${fmtINR(ag.current_value)}</td>
-        <td class="${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}${fmtINR(pnl)}</td>
-        <td class="${pct >= 0 ? 'pos' : 'neg'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>
-        <td>${ag.strikes || 0}/3</td>
-        <td>${ag.status}</td>
-      </tr>`;
-    }).join('');
-
-    document.getElementById('positions-body').innerHTML = d.positions.length
-      ? d.positions.map(p => {
-          const upl = Number(p.unrealized_pl || 0);
-          return `<tr><td>${p.symbol}</td><td>${p.qty}</td><td>₹${p.avg_entry_price}</td><td>₹${p.current_price}</td><td class="${upl>=0?'pos':'neg'}">${fmtINR(upl)}</td></tr>`;
-        }).join('')
-      : '<tr><td colspan="5" style="color:var(--muted)">No open positions</td></tr>';
-
-    document.getElementById('orders-body').innerHTML = d.orders.length
-      ? d.orders.map(o => `<tr><td>${o.client_order_id || o.id}</td><td>${o.symbol}</td><td>${o.side.toUpperCase()}</td><td>${o.qty}</td><td>₹${o.filled_avg_price}</td></tr>`).join('')
-      : '<tr><td colspan="5" style="color:var(--muted)">No paper orders yet</td></tr>';
-
-    document.getElementById('evo-list').innerHTML = d.evolution_log && d.evolution_log.length
-      ? d.evolution_log.map(e => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><strong>[Gen ${e.generation} • ${e.event}]</strong> (${e.timestamp}): ${e.detail}</div>`).join('')
-      : 'No evolution cycles recorded yet.';
-
-    document.getElementById('messages-list').innerHTML = d.messages.length
-      ? d.messages.map(m => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><strong>[${m.type}] ${m.from} → ${m.to}</strong> (${m.timestamp}): ${m.message}</div>`).join('')
-      : 'No messages yet today.';
-  } catch (err) {
-    document.getElementById('market-pill').textContent = 'Backend unreachable: ' + (API || window.location.origin);
-  }
-}
-
-async function saveKite() {
-  const api_key = document.getElementById('kite-key').value.trim();
-  const access_token = document.getElementById('kite-token').value.trim();
-  const r = await fetch(`${API}/api/kite`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({api_key, access_token})});
-  const res = await r.json();
-  document.getElementById('kite-msg').textContent = res.detail || 'Updated';
-  refresh();
-}
-
-async function initPaper() {
-  const cap = Number(document.getElementById('paper-cap').value || 200);
-  const r = await fetch(`${API}/api/init-paper`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({capital: cap})});
-  const res = await r.json();
-  document.getElementById('cap-msg').textContent = res.detail || 'Updated';
-  refresh();
-}
-
-async function runCycle() {
-  const r = await fetch(`${API}/api/run-cycle`, {method:'POST'});
-  const res = await r.json();
-  alert(res.output);
-  refresh();
-}
-
-async function runCull() {
-  if (!confirm('Run Darwinian Culling now? Top 3 agents survive & clone; bottom 7 are culled.')) return;
-  const r = await fetch(`${API}/api/cull`, {method:'POST'});
-  const res = await r.json();
-  alert(res.detail);
-  refresh();
-}
-
-setInterval(refresh, 5000);
-refresh();
-</script>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -22,13 +22,13 @@ from pathlib import Path
 
 from indian_market import (
     KiteClient,
+    STATE_DIR,
     load_kite_creds,
     market_status,
     now_ist,
 )
 
 ROOT_DIR = Path(__file__).resolve().parent
-STATE_DIR = ROOT_DIR / "state"
 TRIGGERS_FILE = STATE_DIR / "triggers.json"
 LOG_FILE = STATE_DIR / "ws_bridge.log"
 ALERTS_FILE = STATE_DIR / "alerts.json"

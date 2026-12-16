@@ -16,6 +16,7 @@ from pathlib import Path
 from indian_market import (
     KiteClient,
     PaperBroker,
+    STATE_DIR,
     load_kite_creds,
     market_status,
     now_ist,
@@ -23,7 +24,6 @@ from indian_market import (
 )
 
 ROOT_DIR = Path(__file__).resolve().parent
-STATE_DIR = ROOT_DIR / "state"
 DASHBOARD = STATE_DIR / "dashboard.json"
 LIVE = STATE_DIR / "positions_live.json"
 

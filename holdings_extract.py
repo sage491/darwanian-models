@@ -15,10 +15,9 @@ import json
 import sys
 from pathlib import Path
 
-from indian_market import PaperBroker, now_ist, parse_nfo_symbol
+from indian_market import PaperBroker, STATE_DIR, now_ist, parse_nfo_symbol
 
 ROOT_DIR = Path(__file__).resolve().parent
-STATE_DIR = ROOT_DIR / "state"
 OUT = STATE_DIR / "portfolio_holdings.json"
 DRY = "--dry" in sys.argv
 

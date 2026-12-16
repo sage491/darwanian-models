@@ -7,11 +7,15 @@ state/positions_live.json, state/agent_holdings.json) and Zerodha Kite Connect.
 Never generates synthetic ticks or simulated trades.
 """
 
+import base64
+import hashlib
 import json
 import os
+import struct
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -21,6 +25,7 @@ from darwin_evolution import init_indian_roster, run_culling_cycle
 from indian_market import (
     KiteClient,
     PaperBroker,
+    STATE_DIR,
     load_kite_creds,
     market_status,
     now_ist,
@@ -28,8 +33,8 @@ from indian_market import (
 
 PORT = int(os.environ.get("PORT", "8050"))
 ROOT_DIR = Path(__file__).resolve().parent
-STATE_DIR = ROOT_DIR / "state"
 ENV_FILE = ROOT_DIR / ".env"
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
 class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
@@ -357,8 +362,20 @@ refresh();
 
 class DashboardHandler(BaseHTTPRequestHandler):
     def _cors_headers(self):
-        origin = os.environ.get("CORS_ORIGIN", "*")
-        self.send_header("Access-Control-Allow-Origin", origin)
+        raw = os.environ.get("CORS_ORIGINS") or os.environ.get("CORS_ORIGIN") or "*"
+        allowed = [o.strip() for o in raw.split(",") if o.strip()]
+        req_origin = (self.headers.get("Origin") or "").strip()
+        if "*" in allowed:
+            allow_val = "*"
+        elif req_origin and req_origin in allowed:
+            allow_val = req_origin
+            self.send_header("Vary", "Origin")
+        elif allowed:
+            allow_val = allowed[0]
+            self.send_header("Vary", "Origin")
+        else:
+            allow_val = "*"
+        self.send_header("Access-Control-Allow-Origin", allow_val)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
@@ -382,6 +399,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/javascript; charset=utf-8")
             self.end_headers()
             self.wfile.write(content)
+        elif self.path == "/ws":
+            self._handle_ws()
         elif self.path == "/health":
             st, _ = market_status()
             self._json(200, {"status": "ok", "market_status": st, "ist_time": now_ist().isoformat(timespec="seconds")})
@@ -391,6 +410,37 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
 
+    def _handle_ws(self):
+        ws_key = self.headers.get("Sec-WebSocket-Key")
+        if not ws_key:
+            self.send_response(400)
+            self.end_headers()
+            return
+        accept = base64.b64encode(hashlib.sha1((ws_key.strip() + WS_GUID).encode("utf-8")).digest()).decode("utf-8")
+        self.send_response(101, "Switching Protocols")
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", accept)
+        self.end_headers()
+
+        def send_text(text: str):
+            data = text.encode("utf-8")
+            n = len(data)
+            if n < 126:
+                header = struct.pack("!BB", 0x81, n)
+            elif n < 65536:
+                header = struct.pack("!BBH", 0x81, 126, n)
+            else:
+                header = struct.pack("!BBQ", 0x81, 127, n)
+            self.connection.sendall(header + data)
+
+        try:
+            while True:
+                send_text(json.dumps(build_state_payload()))
+                time.sleep(5)
+        except Exception:
+            pass
+
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length).decode("utf-8") if length else "{}"
@@ -399,6 +449,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self.path == "/api/kite":
             key = (data.get("api_key") or "").strip()
             tok = (data.get("access_token") or "").strip()
+            os.environ["KITE_API_KEY"] = key
+            os.environ["KITE_ACCESS_TOKEN"] = tok
             lines = []
             if ENV_FILE.exists():
                 lines = [

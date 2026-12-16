@@ -1,107 +1,72 @@
-# Deployment Guide — Bushwood Stratton India (Darwinian AI Trading Desk)
+# Deployment Guide — Bushwood Stratton India (Darwinian AI Desk)
 
-This project is split into two independent parts:
-- **Backend (`dashboard_server.py` + `trade_runner.py` + `darwin_evolution.py` + `indian_market.py`)**: Python REST API, Zerodha Kite Connect market feed adapter, local INR Paper Ledger, and Darwinian culling/evolution engine.
-- **Frontend (`frontend/`)**: Static HTML/JS dashboard (`frontend/index.html`, `frontend/config.js`, `frontend/Dockerfile`) that connects to the backend API over HTTP/CORS.
-
-> **Paper Trading & Real Data Guarantee**
-> - All quotes come strictly from **Zerodha Kite Connect** (`KITE_API_KEY` + `KITE_ACCESS_TOKEN`).
-> - No real orders are ever placed on Zerodha Kite.
-> - Trades execute **only** during NSE/BSE hours (`09:15–15:30 IST`, Mon–Fri). Outside market hours, the system stays in standby with zero simulated ticks.
-
----
-
-## 1. Prepare `.env`
-
-A `.env` file is already created in the project root (and ignored by git). Open `.env` and fill in your Zerodha Kite credentials:
-
-```env
-KITE_API_KEY=your_kite_api_key
-KITE_ACCESS_TOKEN=your_daily_access_token
-PAPER_STARTING_CAPITAL=200
-PORT=8050
-TZ=Asia/Kolkata
-OPEN_BROWSER=0
-START_RUNNER=1
-CORS_ORIGIN=*
-```
-
-> **Note:** Zerodha Kite Connect `KITE_ACCESS_TOKEN` expires daily at ~06:00 IST. Update it in `.env` or directly in the dashboard's **Connect Zerodha Kite Connect** box each trading morning.
+## Architecture
+- **Backend (`dashboard_server.py`, `trade_runner.py`, `darwin_evolution.py`, `indian_market.py`)**:
+  - Deployed via Docker on **Render** (`https://darwanian-models.onrender.com`), bound to `0.0.0.0:$PORT`.
+  - Persistent disk mounted at `/app/state` (`STATE_DIR=/app/state`).
+  - Exposes REST (`/health`, `/api/state`, `/api/init-paper`, `/api/cull`, `/api/kite`, `/api/run-cycle`) and WebSocket (`/ws` → `wss://darwanian-models.onrender.com/ws`).
+- **Frontend (`frontend/`)**:
+  - Vite app deployed on **Vercel** (`Root Directory: frontend`).
+  - Centralized API + WSS client in `frontend/src/api.js` using `VITE_API_BASE_URL`.
+  - Local dev falls back to `http://localhost:8050` (`ws://localhost:8050/ws`).
 
 ---
 
-## 2. Option A — Run Locally (Split Frontend + Backend)
+## 1. Render Backend Setup
+1. Create a **Web Service** on Render using **Docker** (`Dockerfile`).
+2. Mount a **Persistent Disk** at `/app/state`.
+3. Set **Environment Variables** in Render:
+   - `KITE_API_KEY` = *(your Zerodha Kite API key)*
+   - `KITE_ACCESS_TOKEN` = *(your daily Kite access token)*
+   - `PAPER_STARTING_CAPITAL` = `200`
+   - `STATE_DIR` = `/app/state`
+   - `TZ` = `Asia/Kolkata`
+   - `START_RUNNER` = `1`
+   - `OPEN_BROWSER` = `0`
+   - `CORS_ORIGINS` = `https://your-frontend.vercel.app,http://localhost:5173` *(replace `your-frontend.vercel.app` with your real Vercel domain)*
+4. Deploy and verify `https://darwanian-models.onrender.com/health` returns `200 OK`.
 
-### Start Backend (API + Autonomous Runner)
+---
+
+## 2. Vercel Frontend Setup
+1. Import the GitHub repository on **Vercel**.
+2. Set **Root Directory** to `frontend` (uses `frontend/vercel.json` and `npm run build`).
+3. Add **Environment Variable** in Vercel:
+   - `VITE_API_BASE_URL` = `https://darwanian-models.onrender.com`
+4. Deploy!
+
+---
+
+## 3. Local Development
+Terminal 1 (Backend):
 ```powershell
 pip install -r requirements.txt
 python dashboard_server.py --with-runner
 ```
-Backend runs on `http://localhost:8050` (`/health`, `/api/state`).
-
-### Start Frontend (Separate Static Server)
-In a second terminal:
+Terminal 2 (Frontend):
 ```powershell
 cd frontend
-python -m http.server 3000
+npm install
+npm run dev
 ```
-Open `http://localhost:3000` in your browser. (`frontend/config.js` automatically points to `http://localhost:8050`).
-
-*(Alternatively, visiting `http://localhost:8050` directly also serves the dashboard.)*
+Open `http://localhost:5173` (automatically connects to `http://localhost:8050` and `ws://localhost:8050/ws`).
 
 ---
 
-## 3. Option B — Deploy with Docker Compose (Recommended for VPS / Server)
+## 4. Production Verification Commands
+Run these against your live Render backend after deploying:
+```bash
+# 1. Health & State
+curl -i https://darwanian-models.onrender.com/health
+curl -i https://darwanian-models.onrender.com/api/state
 
-1. Fill in `.env` at the project root.
-2. Build and start both containers:
-   ```bash
-   docker compose up -d --build
-   ```
-3. Access:
-   - **Frontend UI**: `http://<server-ip>:3000`
-   - **Backend API**: `http://<server-ip>:8050/api/state`
-   - **Healthcheck**: `http://<server-ip>:8050/health`
+# 2. CORS Preflight
+curl -i -X OPTIONS https://darwanian-models.onrender.com/api/state \
+  -H "Origin: https://your-frontend.vercel.app" \
+  -H "Access-Control-Request-Method: GET"
 
-State (`./state`) and backtest reports (`./runs`) are persisted on the host via Docker volumes.
-
----
-
-## 4. Option C — Separate Cloud Deployment (Backend + Frontend)
-
-### Deploy Backend (Render / Railway / Fly.io / EC2)
-1. Deploy the root repository using `Dockerfile`.
-2. Set environment variables from `.env.example`:
-   - `KITE_API_KEY`, `KITE_ACCESS_TOKEN`
-   - `PAPER_STARTING_CAPITAL=200` (or your chosen INR amount)
-   - `START_RUNNER=1`, `OPEN_BROWSER=0`, `TZ=Asia/Kolkata`
-   - `CORS_ORIGIN=https://your-frontend-domain.com` (or `*`)
-3. Mount a persistent disk to `/app/state` so paper orders, fills, and generations persist across restarts.
-
-### Deploy Frontend (Vercel / Netlify / Cloudflare Pages)
-1. Point your static host to the `frontend/` directory (no build step required).
-2. Update `frontend/config.js` to your deployed backend URL:
-   ```js
-   window.API_BASE_URL = "https://your-backend-domain.com";
-   ```
-
----
-
-## 5. Daily Operating Commands
-
-- **Initialize / Reset 10-Agent Roster with Any Capital (e.g. ₹100, ₹200, ₹10,000)**:
-  ```bash
-  python darwin_evolution.py --init 200
-  ```
-- **Run One Trading Cycle Manually (during NSE hours 09:15–15:30 IST)**:
-  ```bash
-  python trade_runner.py
-  ```
-- **Trigger Darwinian Culling Manually (Keep Top 3, Cull 7, Spawn 6 Mutated Clones + 1 Mutant)**:
-  ```bash
-  python darwin_evolution.py
-  ```
-- **Backtest on Real Kite Historical Bars**:
-  ```bash
-  python options_backtest.py --symbol NSE:GOLDBEES --strategy micro_equity --cash 200 --days 180
-  ```
+# 3. Init Paper Capital & Darwinian Culling
+curl -X POST https://darwanian-models.onrender.com/api/init-paper \
+  -H "Content-Type: application/json" -d '{"capital": 200}'
+curl -X POST https://darwanian-models.onrender.com/api/cull
+```

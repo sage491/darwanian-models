@@ -17,8 +17,8 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-LOCAL_STATE = Path(__file__).resolve().parent / "state"
-STATE_DIR = LOCAL_STATE if LOCAL_STATE.exists() else Path("/mnt/agent_share/gordon/hackathon/state")
+from indian_market import STATE_DIR
+
 OUT = STATE_DIR / "agent_holdings.json"
 HIRE_LOG = STATE_DIR / "hire_log.json"
 DRY = "--dry" in sys.argv

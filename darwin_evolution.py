@@ -20,10 +20,9 @@ import random
 from pathlib import Path
 from typing import Dict, List
 
-from indian_market import PaperBroker, now_ist
+from indian_market import PaperBroker, STATE_DIR, now_ist
 
 ROOT_DIR = Path(__file__).resolve().parent
-STATE_DIR = ROOT_DIR / "state"
 DASHBOARD = STATE_DIR / "dashboard.json"
 EVOLUTION_LOG = STATE_DIR / "evolution_log.json"
 

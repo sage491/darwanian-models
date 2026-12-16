@@ -8,17 +8,20 @@ services:
       - .env
     environment:
       - TZ=Asia/Kolkata
+      - STATE_DIR=/app/state
       - OPEN_BROWSER=0
       - START_RUNNER=1
-      - CORS_ORIGIN=*
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
     volumes:
       - ./state:/app/state
       - ./runs:/app/runs
-      - ./.env:/app/.env
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8050
     container_name: bushwood-india-frontend
     ports:
       - "3000:80"
